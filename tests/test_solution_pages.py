@@ -155,6 +155,14 @@ class SolutionPagesTest(unittest.TestCase):
       ["loesung/a", "A"], ["loesung/b", "B"], ["loesung/c", "C"],
     ])
 
+  def test_without_config_title_loses_index_and_solution_prefix(self):
+    root = repository(STACK, None)
+    titles = [(1, "loesung/a", "main", "[2.4] Musterlösung: A"), (3, "loesung/b", "loesung/a", "Lösung: B"),
+              (2, "loesung/c", "main", "[15] Lösung: C")]
+    self.assertEqual(solutions(root, prs(root, titles))["solutions"], [
+      ["loesung/a", "A"], ["loesung/b", "B"], ["loesung/c", "C"],
+    ])
+
   def test_page_lies_under_branch_not_pr_number(self):
     root = repository(STACK, None)
     self.assertEqual(solutions(root, prs(root, PRS))["url"], "/code-template-kurs/loesung/a/")
@@ -187,6 +195,10 @@ class SolutionPagesTest(unittest.TestCase):
     for page in ("README.md.html", "geheim.txt.html", ".github/pages/config.yml.html"):
       self.assertFalse((site / page).exists(), page)
     self.assertFalse((site / "prs.json").exists())
+    # Die Darstellung nennt keine Technik, die das Repo vielleicht nicht hat.
+    index = (site / "index.html").read_text(encoding="utf-8")
+    self.assertNotIn("Java / Maven", index)
+    self.assertNotIn("Java-Dateien", index)
     self.assertFalse(any(root.joinpath(".github", "pages").glob(".tmp")), "nothing is written into the repository")
 
 

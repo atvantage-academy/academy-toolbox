@@ -8,6 +8,7 @@ import hashlib
 import html
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -90,6 +91,10 @@ JAVA_SOURCE_ROOTS = ("src/main/java", "src/test/java")
 # auf einer anderen auf, zielt ihr PR auf deren Branch (loesung/…).
 SOLUTION_BRANCH_PREFIX = "loesung/"
 LOCAL_PR_ID = "lokal"
+# Vorspann im Titel eines PR, der in der Versionsauswahl nicht erscheint: ein Index der Übung in
+# eckigen Klammern ("[15] ", "[2.4] ") und "Lösung:" oder "Musterlösung:". Gilt nur, wo die
+# config.yml keinen Titel nennt.
+PR_TITLE_PREFIX = re.compile(r"^\s*(?:\[[^\]]*\]\s*)?(?:Muster)?[Ll]ösung:\s*|^\s*\[[^\]]*\]\s*")
 CONFIG: dict = {}
 
 
@@ -583,7 +588,7 @@ def render_search_box() -> str:
     <label for="searchInput" class="form-label small fw-semibold">Suche</label>
     <div class="input-group">
         <input id="searchInput" class="form-control" type="search"
-               placeholder="Java-Dateien durchsuchen …" autocomplete="off">
+               placeholder="Dateien durchsuchen …" autocomplete="off">
         <button class="btn btn-primary" type="button" data-open-search disabled>
             Suchen
         </button>
@@ -661,7 +666,7 @@ def load_prs() -> list[dict]:
     if not resolve_commit(sha):
       print(f"PR #{item['number']}: Commit {sha} fehlt lokal, PR wird übersprungen.")
       continue
-    title = str(item.get("title", "")).removeprefix("Musterlösung:").strip()
+    title = PR_TITLE_PREFIX.sub("", str(item.get("title", ""))).strip()
     prs[branch] = {
       "number": int(item["number"]),
       "title": title,
@@ -755,7 +760,6 @@ def render_shell(title: str, version: Version, main_content: str) -> str:
     <header class="project-header py-3 px-3 px-lg-4">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div>
-                <div class="small text-body-secondary">Java / Maven</div>
                 <h1 class="h3 mb-0">{esc(title)}</h1>
             </div>
             <button id="themeToggle" class="btn btn-outline-secondary"
