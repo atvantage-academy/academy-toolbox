@@ -1,0 +1,66 @@
+name: Solution pages
+description: >-
+  Baut die Seiten der Musterlösungen aus den offenen Pull Requests aus loesung/… –
+  je Lösung Dateibaum, Suche und Diff. Erwartet den Checkout des Repos mit voller
+  Historie und den Köpfen der Pull Requests unter refs/remotes/origin/pr/*.
+
+inputs:
+  token:
+    description: Token, mit dem die Pull Requests gelesen werden (pull-requests read).
+    default: ${{ github.token }}
+  prs-file:
+    description: >-
+      Liste der Pull Requests im Format von gh pr list statt der Abfrage – für Probeläufe.
+    default: ""
+
+outputs:
+  site-dir:
+    description: Verzeichnis mit der erzeugten Seite.
+    value: ${{ steps.generate.outputs.site-dir }}
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.13"
+
+    - name: Install Python dependencies
+      shell: bash
+      run: pip install --disable-pip-version-check -r "$GITHUB_ACTION_PATH/requirements.txt"
+
+    - name: Get pull request metadata
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        PRS_INPUT: ${{ inputs.prs-file }}
+      run: |
+        prs="$RUNNER_TEMP/solution-pages-prs.json"
+        if [ -n "$PRS_INPUT" ]; then
+          cp "$PRS_INPUT" "$prs"
+        else
+          gh pr list \
+            --state all \
+            --limit 1000 \
+            --json number,title,state,mergeCommit,mergedAt,headRefOid,headRefName,baseRefName,isCrossRepository \
+            > "$prs"
+        fi
+        echo "SOLUTION_PAGES_PRS=$prs" >> "$GITHUB_ENV"
+
+    - name: Generate site
+      id: generate
+      shell: bash
+      env:
+        SOLUTION_PAGES_TMP: ${{ runner.temp }}/solution-pages
+      run: |
+        python "$GITHUB_ACTION_PATH/generate.py" --with-prs
+        site="$SOLUTION_PAGES_TMP/_site"
+        test -f "$site/index.html"
+        test -f "$site/style.css"
+        test -f "$site/site.js"
+        test ! -f "$site/prs.json"
+        test ! -f "$site/solution-pages-prs.json"
+        echo "Generated files:"
+        find "$site" -maxdepth 4 -type f | sort
+        echo "site-dir=$site" >> "$GITHUB_OUTPUT"
