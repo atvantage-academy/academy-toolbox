@@ -3,6 +3,22 @@
 Je Version, was sich für ein nutzendes Repo ändert und was dort zu tun ist. Versionen nach
 SemVer; Marken `v«version»` und `v«major»` ([AGENTS.md](AGENTS.md#release)).
 
+## 1.0.1
+
+Die Seiten der Musterlösungen nennen keine Technik mehr, die ein Repo vielleicht nicht hat – in
+einem Repo mit Kubernetes-Manifesten stand bisher „Java / Maven“ im Kopf und „Java-Dateien
+durchsuchen …“ im Suchfeld:
+
+- Der Kopf der Seite zeigt nur noch den `title` aus der `config.yml`, ohne die Zeile
+  „Java / Maven“ darüber.
+- Das Suchfeld heißt „Dateien durchsuchen …“; welche Dateien es durchsucht, legt weiter
+  `search` fest.
+- Fehlt eine Lösung in `solutions` der `config.yml`, verliert der Titel ihres PR in der
+  Versionsauswahl jetzt auch einen Index der Übung in eckigen Klammern (`[15] `, `[2.4] `) und
+  den Vorspann `Lösung:` – bisher nur `Musterlösung:`.
+
+Im nutzenden Repo ist nichts zu tun.
+
 ## 1.0.0
 
 Erstes Release mit dem Werkzeug **Seiten der Musterlösungen aus den Pull Requests**:
