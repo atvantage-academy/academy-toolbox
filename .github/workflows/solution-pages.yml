@@ -1,0 +1,68 @@
+# Seiten der Musterlösungen aus den Pull Requests – wiederverwendbarer Workflow.
+#
+# Der aufrufende Workflow im Lösungs-Repo legt Auslöser, Rechte und Nebenläufigkeit fest
+# (Vorlage: README.md, Abschnitt „Seiten der Musterlösungen“). Er braucht:
+#   permissions: contents: read, pages: write, id-token: write, pull-requests: read
+# Mehr Rechte als der Aufrufer gibt, kann dieser Workflow nicht bekommen.
+name: Solution pages
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build
+    # Ein gemergter PR löst ohnehin einen Push auf den Hauptzweig aus.
+    if: >-
+      github.event_name != 'pull_request_target'
+      || github.event.action != 'closed'
+      || !github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      # Immer der Hauptzweig: Bei pull_request_target wäre es sonst der Zielzweig des PR,
+      # bei einer Lösung, die auf einer anderen aufbaut, also deren Branch. Der Inhalt
+      # der Pull Requests wird nur gelesen, nie ausgeführt.
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Fetch pull request heads
+        run: git fetch --no-tags origin '+refs/pull/*/head:refs/remotes/origin/pr/*'
+
+      - name: Generate site
+        id: site
+        uses: atvantage-academy/academy-toolbox/actions/solution-pages@v1
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ steps.site.outputs.site-dir }}
+          # Seiten wie .editorconfig.html beginnen mit einem Punkt.
+          include-hidden-files: true
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

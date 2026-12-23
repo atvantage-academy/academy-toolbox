@@ -1,4 +1,5 @@
-# Prüfungen in jedem Pull Request und auf main: Workflows und Actions (actionlint).
+# Prüfungen in jedem Pull Request und auf main: Workflows und Actions (actionlint),
+# Tests der Werkzeuge und ein Probelauf jeder Action aus diesem Checkout.
 name: CI
 
 on:
@@ -23,3 +24,53 @@ jobs:
         uses: docker://rhysd/actionlint:latest
         with:
           args: -color
+
+  test:
+    name: Tests der Werkzeuge
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install Python dependencies
+        run: pip install --disable-pip-version-check -r actions/solution-pages/requirements.txt
+
+      - name: Syntax
+        run: python -m py_compile actions/solution-pages/generate.py actions/solution-pages/preview.py
+
+      - name: Tests
+        run: python -m unittest discover -s tests -v
+
+  probe-solution-pages:
+    name: Probelauf solution-pages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Ohne Pull Requests: Die Seite zeigt den Stand dieses Repos. Die Lösungen aus Pull
+      # Requests decken die Tests ab.
+      - name: Empty pull request list
+        run: echo '[]' > "$RUNNER_TEMP/probe-prs.json"
+
+      - name: Generate site
+        id: site
+        uses: ./actions/solution-pages
+        with:
+          prs-file: ${{ runner.temp }}/probe-prs.json
+
+      - name: Check site
+        env:
+          SITE: ${{ steps.site.outputs.site-dir }}
+        run: |
+          test -f "$SITE/index.html"
+          test -f "$SITE/assets/bootstrap.min.css"
+          test -f "$SITE/actions/solution-pages/generate.py.html"
+          test ! -e "$SITE/.github"
