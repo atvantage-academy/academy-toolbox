@@ -39,8 +39,10 @@ Das Lösungs-Repo trägt nur zwei Dateien:
 
 - `.github/workflows/pages.yml` – der Aufruf, unten.
 - `.github/pages/config.yml` – `title` und `intro` der Startseite, `search` (Dateiendungen der
-  Suche, ohne Angabe alle Textdateien) und `solutions`: je Lösung `branch` und `title` der Übung in
-  der Reihenfolge der Schulung. Offene PRs, die dort fehlen, folgen am Ende in der Reihenfolge des
+  Suche, ohne Angabe alle Textdateien), `subtitle` (optional, kurze Zeile über dem Titel jeder
+  Seite, etwa die Technik des Repos; ohne Angabe keine), `search_placeholder` (optional, Text im
+  Suchfeld; ohne Angabe „Dateien durchsuchen …“) und `solutions`: je Lösung `branch` und `title`
+  der Übung in der Reihenfolge der Schulung. Offene PRs, die dort fehlen, folgen am Ende in der Reihenfolge des
   Stapels; der Lauf nennt sie. Weitere Schlüssel je Lösung (etwa `exercise`) werden überlesen.
 
 Optional ergänzt `.github/pages/.pages-ignore` (Syntax wie `.gitignore`, Pfade relativ zum
