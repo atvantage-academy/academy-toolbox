@@ -113,6 +113,9 @@ def load_config() -> dict:
   search = data.get("search")
   return {
     "title": str(data.get("title") or "Musterlösungen"),
+    # Kurze Zeile über dem Titel, etwa die Technik des Repos; ohne Angabe keine.
+    "subtitle": str(data.get("subtitle") or "").strip(),
+    "search_placeholder": str(data.get("search_placeholder") or "").strip() or "Dateien durchsuchen …",
     "intro": str(data.get("intro") or
                  "Startstand der Übungen auf main. Die Musterlösungen stehen in der Versionsauswahl."),
     # Ohne Angabe wird in allen Textdateien gesucht.
@@ -583,12 +586,12 @@ def render_full_toggle(toggle_id: str) -> str:
 
 
 def render_search_box() -> str:
-  return """
+  return f"""
 <div class="mb-3">
     <label for="searchInput" class="form-label small fw-semibold">Suche</label>
     <div class="input-group">
         <input id="searchInput" class="form-control" type="search"
-               placeholder="Dateien durchsuchen …" autocomplete="off">
+               placeholder="{esc(CONFIG['search_placeholder'])}" autocomplete="off">
         <button class="btn btn-primary" type="button" data-open-search disabled>
             Suchen
         </button>
@@ -755,12 +758,16 @@ def render_search_modal() -> str:
 
 
 def render_shell(title: str, version: Version, main_content: str) -> str:
+  subtitle = CONFIG["subtitle"]
+  subtitle_html = (
+    f'<div class="small text-body-secondary">{esc(subtitle)}</div>\n                ' if subtitle else ""
+  )
   body = f"""
 <div class="app-shell d-flex flex-column">
     <header class="project-header py-3 px-3 px-lg-4">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div>
-                <h1 class="h3 mb-0">{esc(title)}</h1>
+                {subtitle_html}<h1 class="h3 mb-0">{esc(title)}</h1>
             </div>
             <button id="themeToggle" class="btn btn-outline-secondary"
                     type="button">☾ Dunkel</button>

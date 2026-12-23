@@ -10,7 +10,8 @@ aufgesetzt werden. Diese Entscheidungen laufen sonst nur in der Pipeline eines L
 niemand eine Lösung an der falschen Stelle bemerkt.
 
 ABGEDECKT: load_config, load_prs und pr_version von actions/solution-pages/generate.py gegen ein
-Probe-Repo mit gestapelten Lösungsbranches, die zusammengeführte Ignore-Liste und ein ganzer Lauf
+Probe-Repo mit gestapelten Lösungsbranches, Kopf und Suchfeld mit und ohne subtitle und
+search_placeholder, die zusammengeführte Ignore-Liste und ein ganzer Lauf
 mit --with-prs (lädt Bootstrap und die Schrift, braucht Netz). Braucht Git und Python mit den
 Paketen aus actions/solution-pages/requirements.txt.
 """
@@ -104,6 +105,19 @@ def solutions(root: Path, prs_file: Path) -> dict:
   return {**json.loads(lines.pop()), "log": "\n".join(lines)}
 
 
+def header_and_search(root: Path) -> str:
+  """Kopf und Suchfeld einer Seite, wie render_shell und render_search_box sie mit der config.yml bauen."""
+  script = "\n".join([
+    "import sys, types",
+    f"sys.path.insert(0, {str(TOOL)!r})",
+    "import generate as g",
+    "g.CONFIG = g.load_config()",
+    "version = types.SimpleNamespace(sidebar=g.render_search_box(), url='/')",
+    "print(g.render_shell('Titel', version, ''))",
+  ])
+  return run(root, sys.executable, "-c", script, env=env_for(root)).stdout
+
+
 STACK = [("a", "main"), ("b", "a"), ("c", "main")]
 PRS = [(1, "loesung/a", "main", "Musterlösung: A"), (3, "loesung/b", "loesung/a", "B"), (2, "loesung/c", "main", "C")]
 
@@ -148,6 +162,26 @@ class SolutionPagesTest(unittest.TestCase):
     self.assertEqual(solutions(root, prs(root, PRS))["solutions"], [
       ["loesung/c", "Erste Übung"], ["loesung/a", "Zweite Übung"], ["loesung/b", "B"],
     ])
+
+  def test_config_sets_line_above_title_and_search_placeholder(self):
+    root = repository(STACK, "\n".join([
+      "title: Kurs",
+      "subtitle: Kubernetes & OpenShift",
+      "search_placeholder: Manifeste durchsuchen …",
+    ]))
+    page = header_and_search(root)
+    self.assertIn(
+      '<div class="small text-body-secondary">Kubernetes &amp; OpenShift</div>\n'
+      '                <h1 class="h3 mb-0">Titel</h1>',
+      page,
+    )
+    self.assertIn('placeholder="Manifeste durchsuchen …"', page)
+
+  def test_without_subtitle_and_search_placeholder_page_stays_as_before(self):
+    root = repository(STACK, DID_CONFIG)
+    page = header_and_search(root)
+    self.assertIn('<div>\n                <h1 class="h3 mb-0">Titel</h1>', page)
+    self.assertIn('placeholder="Dateien durchsuchen …"', page)
 
   def test_without_config_the_stack_decides(self):
     root = repository(STACK, None)

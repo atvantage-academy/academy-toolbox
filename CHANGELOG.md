@@ -3,6 +3,19 @@
 Je Version, was sich für ein nutzendes Repo ändert und was dort zu tun ist. Versionen nach
 SemVer; Marken `v«version»` und `v«major»` ([AGENTS.md](AGENTS.md#release)).
 
+## 1.1.0
+
+Die Seiten der Musterlösungen lassen sich in der `config.yml` um zwei optionale Schlüssel
+ergänzen:
+
+- `subtitle` – eine kurze Zeile über dem Titel jeder Seite, etwa die Technik des Repos
+  („Jakarta EE“, „Kubernetes“).
+- `search_placeholder` – der Text im Suchfeld, etwa „Manifeste durchsuchen …“.
+
+Ohne die Schlüssel bleibt die Seite wie in 1.0.1: keine Zeile über dem Titel, im Suchfeld
+„Dateien durchsuchen …“. Im nutzenden Repo ist nichts zu tun; wer die Angaben möchte, trägt sie
+in `.github/pages/config.yml` ein.
+
 ## 1.0.1
 
 Die Seiten der Musterlösungen nennen keine Technik mehr, die ein Repo vielleicht nicht hat – in
