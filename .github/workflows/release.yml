@@ -1,0 +1,95 @@
+# Release von Hand: setzt die Marke v«major».«minor».«patch» auf main, zieht die bewegliche
+# Marke v«major» nach und legt ein GitHub Release mit dem Abschnitt aus CHANGELOG.md an.
+# Zuerst als Probelauf (dry-run), dann echt:
+#   gh workflow run release.yml -f version=1.2.3 -f dry-run=true
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version ohne v, z. B. 1.2.3 – mit Abschnitt „## 1.2.3“ in CHANGELOG.md
+        required: true
+        type: string
+      dry-run:
+        description: Nur prüfen, nichts veröffentlichen
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Nur von main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Ein Release läuft nur von main, nicht von $GITHUB_REF."
+          exit 1
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Plan
+        id: plan
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Version $VERSION ist keine SemVer-Version der Form 1.2.3."
+            exit 1
+          fi
+          major="v${BASH_REMATCH[1]}"
+          tag="v$VERSION"
+          if git rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
+            echo "::error::Die Marke $tag gibt es schon; jede Version erscheint nur einmal."
+            exit 1
+          fi
+          last=$(git tag --list 'v*.*.*' | sort -V | tail -n 1)
+          if [ -n "$last" ] && [ "$(printf '%s\n%s\n' "${last#v}" "$VERSION" | sort -V | tail -n 1)" != "$VERSION" ]; then
+            echo "::error::Version $VERSION liegt nicht über dem letzten Release $last."
+            exit 1
+          fi
+          notes="$RUNNER_TEMP/notes.md"
+          awk -v v="$VERSION" '
+            $0 ~ "^## " { if (found) exit; if ($2 == v) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > "$notes"
+          if ! grep -q '[^[:space:]]' "$notes"; then
+            echo "::error::CHANGELOG.md hat keinen Abschnitt „## $VERSION“ mit Inhalt."
+            exit 1
+          fi
+          {
+            echo "tag=$tag"
+            echo "major=$major"
+            echo "notes=$notes"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Plan: $tag auf $(git rev-parse --short HEAD), $major nachziehen"
+            echo
+            cat "$notes"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Marken setzen und Release anlegen
+        if: ${{ !inputs.dry-run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.plan.outputs.tag }}
+          MAJOR: ${{ steps.plan.outputs.major }}
+          NOTES: ${{ steps.plan.outputs.notes }}
+        run: |
+          git tag "$TAG"
+          git tag -f "$MAJOR"
+          git push origin "refs/tags/$TAG"
+          git push -f origin "refs/tags/$MAJOR"
+          gh release create "$TAG" --title "$TAG" --notes-file "$NOTES" --verify-tag
