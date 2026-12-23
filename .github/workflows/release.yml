@@ -66,7 +66,7 @@ jobs:
             found { print }
           ' CHANGELOG.md > "$notes"
           if ! grep -q '[^[:space:]]' "$notes"; then
-            echo "::error::CHANGELOG.md hat keinen Abschnitt „## $VERSION“ mit Inhalt."
+            echo "::error::CHANGELOG.md hat keinen Abschnitt ## $VERSION mit Inhalt."
             exit 1
           fi
           {
